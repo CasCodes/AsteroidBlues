@@ -41,7 +41,7 @@ func New(persistPath string) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("opening database: %w", err)
 	}
-	fmt.Printf("Created vector store at %s\n", persistPath)
+	fmt.Printf("Using vector store at %s\n", persistPath)
 
 	// load or create collection for notes
 	collection, err := db.GetOrCreateCollection("notes", nil, nil)

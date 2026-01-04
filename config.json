@@ -1,5 +1,5 @@
 {
-  "chat_model": "llama2-uncensored:7b",
+  "chat_model": "deepseek-r1:8b", 
   "embed_model": "nomic-embed-text",
   "obsidian_dir": "~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Babel",
   "vector_store_path": "~/.asteroid-blues/vectors",
