@@ -9,11 +9,24 @@ import (
 )
 
 type Config struct {
-	ChatModel       string `json:"chat_model"`
-	EmbedModel      string `json:"embed_model"`
-	ObsidianDir     string `json:"obsidian_dir"`
-	VectorStorePath string `json:"vector_store_path"`
-	ChunkSize       int    `json:"chunk_size"`
+	ChatModel         string `json:"chat_model"`
+	EmbedModel        string `json:"embed_model"`
+	ObsidianDir       string `json:"obsidian_dir"`
+	VectorStorePath   string `json:"vector_store_path"`
+	ChunkSize         int    `json:"chunk_size"`
+	NContextDocuments int    `json:"n_context_documents"`
+}
+
+// defaults (if no file exists)
+func Default() *Config {
+	return &Config{
+		ChatModel:         "llama2",
+		EmbedModel:        "nomic-embed-text",
+		ObsidianDir:       expandHome("~/notes"),
+		VectorStorePath:   expandHome("~/.asteroid-blues/vectors"),
+		ChunkSize:         500,
+		NContextDocuments: 4,
+	}
 }
 
 // load and read config from json
@@ -42,15 +55,4 @@ func expandHome(path string) string {
 		return filepath.Join(home, path[2:])
 	}
 	return path
-}
-
-// defaults (if no file exists)
-func Default() *Config {
-	return &Config{
-		ChatModel:       "llama2",
-		EmbedModel:      "nomic-embed-text",
-		ObsidianDir:     expandHome("~/notes"),
-		VectorStorePath: expandHome("~/.asteroid-blues/vectors"),
-		ChunkSize:       500,
-	}
 }

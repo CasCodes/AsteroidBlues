@@ -39,17 +39,13 @@ In the chat:
 ## TODOs
 
 - Note Context: 
-    - sort context by date modified
-    - implement agentic behaviour for retrieval. Ask the model to generate the search query based on what _it needs_ to answer the user
+    - sort context by date modifie
     - support multiple context directories in config.json
 
 - UX: 
     - add loading icon when generting response
     - add a command "/n" to create a new conversation (i.e. clear memory)
     - open webUI
-
-- Hyperparameters
-    - optimize context window size and topN retrieved
 
 - Tool calling:
     - web browser (to keep knowledge up to date)

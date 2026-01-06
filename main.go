@@ -66,11 +66,11 @@ func main() {
 	fmt.Println("--------------------------------------")
 
 	// read eval print loop (REPL)
-	repl(client, ctx, store)
+	repl(client, ctx, store, conf)
 }
 
 // read eval print loop (REPL)
-func repl(client *llm.Client, ctx context.Context, store *store.Store) {
+func repl(client *llm.Client, ctx context.Context, store *store.Store, conf *config.Config) {
 	scanner := bufio.NewScanner(os.Stdin)
 
 	useContext := true
@@ -103,7 +103,7 @@ func repl(client *llm.Client, ctx context.Context, store *store.Store) {
 		}
 
 		// query the LLM
-		prompt, err := contextPrompt(input, useContext, ctx, client, store)
+		prompt, err := contextPrompt(input, useContext, ctx, client, store, conf)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "An error occured during prompt generation: %v\n", err)
 		}
@@ -120,10 +120,11 @@ func repl(client *llm.Client, ctx context.Context, store *store.Store) {
 
 // build prompt based on user input query
 // if useContext, it queries the vector store
-func contextPrompt(input string, useContext bool, ctx context.Context, client *llm.Client, store *store.Store) (string, error) {
+func contextPrompt(input string, useContext bool, ctx context.Context, client *llm.Client, store *store.Store, conf *config.Config) (string, error) {
 	var prompt string
 	// check if user has activated context
 	if useContext {
+		fmt.Println("\nLooking for context...")
 		// let the llm generate an optimized query for vector search
 		searchPrompt := fmt.Sprintf(
 			`I want to fetch related documents to the given user input.
@@ -139,9 +140,6 @@ func contextPrompt(input string, useContext bool, ctx context.Context, client *l
 		searchQuery := client.PromptReturn(searchPrompt, ctx)
 
 		// embed search query
-		println("\n search prompt:")
-		fmt.Println(searchQuery)
-
 		queryEmbed, err := client.Embed(searchQuery)
 		if err != nil {
 			fmt.Printf("Error: %v\n", err)
@@ -150,7 +148,7 @@ func contextPrompt(input string, useContext bool, ctx context.Context, client *l
 
 		// search context
 		fmt.Println("(searching for context...)")
-		results, err := store.Search(ctx, queryEmbed, 3) // TODO: optimize context number or add to json, also increase conversational memory
+		results, err := store.Search(ctx, queryEmbed, conf.NContextDocuments)
 		if err != nil {
 			fmt.Printf("Error: %v\n", err)
 			return "", err
