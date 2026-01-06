@@ -24,13 +24,11 @@ func New(chatModel, embedModel string) *Client {
 
 // send prompt to llm and print the response
 // prints tokens stream on arrival
-func (c *Client) Prompt(prompt string) {
+func (c *Client) Prompt(prompt string, ctx context.Context) {
 	client, err := api.ClientFromEnvironment() //ollama client
 	if err != nil {
 		log.Fatal(err)
 	}
-
-	ctx := context.Background()
 
 	req := &api.GenerateRequest{
 		Model:  c.chatModel,
@@ -47,6 +45,29 @@ func (c *Client) Prompt(prompt string) {
 	}
 
 	fmt.Println()
+}
+
+// send prompt to llm and returns response
+func (c *Client) PromptReturn(prompt string, ctx context.Context) string {
+	client, err := api.ClientFromEnvironment() // ollama client
+	if err != nil {
+		log.Fatal(err)
+	}
+	req := &api.GenerateRequest{
+		Model:  c.chatModel,
+		Prompt: prompt,
+	}
+
+	resp := ""
+	err = client.Generate(ctx, req, func(r api.GenerateResponse) error {
+		resp += r.Response
+		return nil
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	return resp
 }
 
 // generates and returns vector from text

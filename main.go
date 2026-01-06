@@ -109,7 +109,7 @@ func repl(client *llm.Client, ctx context.Context, store *store.Store) {
 		}
 
 		fmt.Println() // empty line before response
-		client.Prompt(prompt)
+		client.Prompt(prompt, ctx)
 	}
 
 	// handle scanner errors
@@ -122,9 +122,27 @@ func repl(client *llm.Client, ctx context.Context, store *store.Store) {
 // if useContext, it queries the vector store
 func contextPrompt(input string, useContext bool, ctx context.Context, client *llm.Client, store *store.Store) (string, error) {
 	var prompt string
+	// check if user has activated context
 	if useContext {
-		// embed user input
-		queryEmbed, err := client.Embed(input)
+		// let the llm generate an optimized query for vector search
+		searchPrompt := fmt.Sprintf(
+			`I want to fetch related documents to the given user input.
+            Write an short but optimized query for a vector store in order to retrieve related documents to the users request.
+
+			Return only a single sentence that I can directly pass into the vector store as a query.
+			Focus on containing lots of keywords that may appear in documents that could interest the user.
+			Do not include any placeholders or additionaly instructions in the returned sentence.
+
+            USER'S INPUT:
+            %s`, input,
+		)
+		searchQuery := client.PromptReturn(searchPrompt, ctx)
+
+		// embed search query
+		println("\n search prompt:")
+		fmt.Println(searchQuery)
+
+		queryEmbed, err := client.Embed(searchQuery)
 		if err != nil {
 			fmt.Printf("Error: %v\n", err)
 			return "", err
