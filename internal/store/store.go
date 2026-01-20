@@ -66,13 +66,13 @@ func New(persistPath string) (*Store, error) {
 func (s *Store) Reset(ctx context.Context) error {
 	// delete all collections and persisted data
 	if err := s.db.Reset(); err != nil {
-		return fmt.Errorf("resetting database: %w", err)
+		return fmt.Errorf("Error resetting database: %w", err)
 	}
 
 	// create fresh collection
 	collection, err := s.db.GetOrCreateCollection("notes", nil, nil)
 	if err != nil {
-		return fmt.Errorf("creating collection: %w", err)
+		return fmt.Errorf("Error creating collection: %w", err)
 	}
 
 	s.collection = collection
