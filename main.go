@@ -33,8 +33,9 @@ func main() {
 	conf, err := config.Load("config.json")
 	if err != nil {
 		conf = config.Default() // Fall back to defaults
+		fmt.Println("	(No config.json detected, loaded default config)")
 	} else {
-		fmt.Println("(config detected)")
+		fmt.Println("	(Loaded config.json)")
 	}
 
 	client := llm.New(conf.ChatModel, conf.EmbedModel)
@@ -48,7 +49,15 @@ func main() {
 	}
 
 	if rebuild {
-		fmt.Println("(Re)building index...")
+		fmt.Println("Rebuilding index from scratch...")
+
+		err = store.Reset(ctx) // clear store
+		if err := store.Reset(ctx); err != nil {
+			fmt.Fprintf(os.Stderr, "Reset error: %v\n", err)
+			os.Exit(1)
+		}
+
+		// index files
 		idxr := indexer.New(client, store, conf.ChunkSize)
 		// index obsidian directory from config
 		nIndexed, err := idxr.IndexDirectory(ctx, conf.ObsidianDir)
@@ -138,6 +147,7 @@ func contextPrompt(input string, useContext bool, ctx context.Context, client *l
             %s`, input,
 		)
 		searchQuery := client.PromptReturn(searchPrompt, ctx)
+		fmt.Printf("Search Query: %s\n\n", searchQuery)
 
 		// embed search query
 		queryEmbed, err := client.Embed(searchQuery)
@@ -147,7 +157,6 @@ func contextPrompt(input string, useContext bool, ctx context.Context, client *l
 		}
 
 		// search context
-		fmt.Println("(searching for context...)")
 		results, err := store.Search(ctx, queryEmbed, conf.NContextDocuments)
 		if err != nil {
 			fmt.Printf("Error: %v\n", err)
@@ -157,7 +166,7 @@ func contextPrompt(input string, useContext bool, ctx context.Context, client *l
 		var sources []string
 		for _, r := range results {
 			chunks = append(chunks, r.Content)
-			sources = append(sources, r.Metadata["source"])
+			sources = append(sources, r.Metadata.Source)
 		}
 		context := strings.Join(chunks, "\n\n---\n\n")
 		fmt.Println("Retrieved context from:")

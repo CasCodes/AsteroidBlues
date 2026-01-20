@@ -5,6 +5,7 @@ import (
 	"asteroid-blues/internal/store"
 	"crypto/sha256"
 	"encoding/hex"
+	"time"
 
 	"context"
 	"fmt"
@@ -69,6 +70,11 @@ func (idx *Indexer) IndexDirectory(ctx context.Context, dir string) (int, error)
 
 // read, embed, and add single file
 func (idx *Indexer) indexFile(ctx context.Context, path, baseDir string) (int, error) {
+	fileInfo, err := os.Stat(path)
+	if err != nil {
+		return 0, err
+	}
+
 	content, err := os.ReadFile(path)
 	if err != nil {
 		return 0, err
@@ -97,11 +103,13 @@ func (idx *Indexer) indexFile(ctx context.Context, path, baseDir string) (int, e
 		doc := store.Document{
 			ID:      id,
 			Content: chunk,
-			Metadata: map[string]string{
-				"source": relPath,
-				"chunk":  fmt.Sprintf("%d", i),
+			Metadata: store.Metadata{
+				Source:       relPath,
+				Chunk:        i,
+				LastModified: fileInfo.ModTime().Format(time.RFC3339), // time as string
 			},
 		}
+
 		if err := idx.store.Add(ctx, doc, embedding); err != nil {
 			return i, fmt.Errorf("storing: %w", err)
 		}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	chromem "github.com/philippgille/chromem-go"
 )
@@ -15,11 +16,17 @@ type Store struct {
 	collection *chromem.Collection
 }
 
+type Metadata struct {
+	Source       string
+	Chunk        int
+	LastModified string
+}
+
 // text and metadata
 type Document struct {
 	ID       string
-	Content  string            // actual text
-	Metadata map[string]string // e.g. source file, etc.
+	Content  string   // actual text
+	Metadata Metadata // gets converted to map[string]string
 }
 
 // result of vector store
@@ -55,12 +62,33 @@ func New(persistPath string) (*Store, error) {
 	}, nil
 }
 
+// deletes existing store and recreates empty notes collection
+func (s *Store) Reset(ctx context.Context) error {
+	// delete all collections and persisted data
+	if err := s.db.Reset(); err != nil {
+		return fmt.Errorf("resetting database: %w", err)
+	}
+
+	// create fresh collection
+	collection, err := s.db.GetOrCreateCollection("notes", nil, nil)
+	if err != nil {
+		return fmt.Errorf("creating collection: %w", err)
+	}
+
+	s.collection = collection
+	return nil
+}
+
 // add an entry to the store's collection
 func (s *Store) Add(ctx context.Context, doc Document, embedding []float32) error {
 	chromemDoc := chromem.Document{
-		ID:        doc.ID,
-		Content:   doc.Content,
-		Metadata:  doc.Metadata,
+		ID:      doc.ID,
+		Content: doc.Content,
+		Metadata: map[string]string{
+			"source":       doc.Metadata.Source,
+			"chunk":        strconv.Itoa(doc.Metadata.Chunk),
+			"lastModified": doc.Metadata.LastModified,
+		},
 		Embedding: embedding,
 	}
 
@@ -82,11 +110,17 @@ func (s *Store) Search(ctx context.Context, queryEmbedding []float32, nResults i
 	// convert to result type
 	searchResults := make([]SearchResult, len(results))
 	for i, r := range results {
+		// convert map-type metadata to Metadata struct
+		meta, err := MapToMetadata(r.Metadata)
+		if err != nil {
+			return nil, fmt.Errorf("parsing metadata for %s: %w", r.ID, err)
+		}
+		// wrap into SearchResult structs
 		searchResults[i] = SearchResult{
 			Document: Document{
 				ID:       r.ID,
 				Content:  r.Content,
-				Metadata: r.Metadata,
+				Metadata: meta,
 			},
 			Score: r.Similarity,
 		}
@@ -104,4 +138,18 @@ func (s *Store) Size() int {
 func DefaultPath() string {
 	home, _ := os.UserHomeDir()
 	return filepath.Join(home, ".notes-assistant", "vectors")
+}
+
+// convert map[string]string to Metadata struct
+func MapToMetadata(m map[string]string) (Metadata, error) {
+	chunk, err := strconv.Atoi(m["chunk"])
+	if err != nil {
+		return Metadata{}, fmt.Errorf("invalid chunk: %w", err)
+	}
+
+	return Metadata{
+		Source:       m["source"],
+		Chunk:        chunk,
+		LastModified: m["lastModified"],
+	}, nil
 }
